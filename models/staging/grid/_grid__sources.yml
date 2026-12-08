@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: grid
+    description: >
+      Tokenized SmartGrid extracts (output of localmask_edge) loaded by setup/02_load_raw.sql.
+      Raw tables are append-only: late corrections arrive as new rows with a newer _loaded_at.
+    database: smartgrid_raw
+    schema: grid
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 7, period: day}
+    tables:
+      - name: meter_telemetry_15min
+      - name: customers_meters
+      - name: sites_substations
+      - name: battery_assets
+      - name: market_prices_hourly

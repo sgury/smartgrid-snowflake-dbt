@@ -1,0 +1,15 @@
+target/
+dbt_packages/
+logs/
+.env
+*.p8
+*.pub
+target/
+.venv/
+__pycache__/
+.user.yml
+.venv*/
+.DS_Store
+*.p8.*
+.ci_keys/
+HANDOFF.md

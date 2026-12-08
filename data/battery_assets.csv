@@ -1,0 +1,11 @@
+battery_id,site_id,region,controller_ip,capacity_mwh,max_charge_mw,max_discharge_mw,round_trip_efficiency,min_soc_pct,max_soc_pct,initial_soc_pct,degradation_cost_usd_per_mwh
+~[BATT_762E2298]~,~[SITE_35145CD2]~,North_Grid,~[CTRL_IP_F8FA2763]~,10.0,5.0,5.0,0.88,0.1,0.95,0.5,6.0
+~[BATT_E816DBE5]~,~[SITE_35145CD2]~,North_Grid,~[CTRL_IP_786E8DBD]~,40.0,10.0,10.0,0.88,0.1,0.95,0.5,7.5
+~[BATT_7035DC3A]~,~[SITE_81AABB97]~,Center_Grid,~[CTRL_IP_DB13FF09]~,10.0,2.5,2.5,0.92,0.1,0.95,0.5,6.0
+~[BATT_B5BA151B]~,~[SITE_81AABB97]~,Center_Grid,~[CTRL_IP_82303E95]~,40.0,20.0,20.0,0.88,0.1,0.95,0.5,4.5
+~[BATT_5C4EFD62]~,~[SITE_AE083236]~,South_Solar,~[CTRL_IP_6EA90B6A]~,40.0,20.0,20.0,0.88,0.1,0.95,0.5,4.5
+~[BATT_00FDB77E]~,~[SITE_60A0874B]~,Coastal_Hub,~[CTRL_IP_AA764340]~,40.0,10.0,10.0,0.9,0.1,0.95,0.5,4.5
+~[BATT_9EA86FE4]~,~[SITE_60A0874B]~,Coastal_Hub,~[CTRL_IP_7A500217]~,40.0,10.0,10.0,0.92,0.1,0.95,0.5,6.0
+~[BATT_A39B6EAE]~,~[SITE_0483A4EC]~,North_Grid,~[CTRL_IP_813D1345]~,20.0,10.0,10.0,0.9,0.1,0.95,0.5,6.0
+~[BATT_A59AA8CA]~,~[SITE_350CE69A]~,Center_Grid,~[CTRL_IP_07A1BD2B]~,20.0,5.0,5.0,0.88,0.1,0.95,0.5,4.5
+~[BATT_0B04CF91]~,~[SITE_350CE69A]~,Center_Grid,~[CTRL_IP_F9EA0371]~,10.0,2.5,2.5,0.9,0.1,0.95,0.5,4.5

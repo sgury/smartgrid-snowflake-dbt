@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_grid__telemetry_15min
+    description: 15-min readings, latest version per (meter, timestamp) – corrections win over originals.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [meter_id, event_ts]}
+    columns:
+      - name: meter_id
+        data_tests:
+          - not_null
+          - is_token: {arguments: {prefix: METER}}
+          - relationships: {arguments: {to: ref('stg_grid__meters'), field: meter_id}}
+      - name: site_id
+        data_tests:
+          - is_token: {arguments: {prefix: SITE}}
+      - name: load_kw
+        data_tests: [not_negative]
+      - name: event_ts
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {max_value: "current_timestamp()::timestamp_ntz"}
+
+  - name: stg_grid__sites
+    data_tests:
+      - no_pii_patterns
+    columns:
+      - name: site_id
+        data_tests: [unique, not_null, {is_token: {arguments: {prefix: SITE}}}]
+
+  - name: stg_grid__meters
+    data_tests:
+      - no_pii_patterns
+    columns:
+      - name: meter_id
+        data_tests: [unique, not_null, {is_token: {arguments: {prefix: METER}}}]
+      - name: customer_id
+        data_tests: [not_null, {is_token: {arguments: {prefix: CUST}}}]
+      - name: site_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_grid__sites'), field: site_id}}
+
+  - name: stg_grid__batteries
+    columns:
+      - name: battery_id
+        data_tests: [unique, not_null, {is_token: {arguments: {prefix: BATT}}}]
+      - name: round_trip_efficiency
+        data_tests:
+          - dbt_utils.accepted_range: {arguments: {min_value: 0.5, max_value: 1}}
+
+  - name: stg_market__prices_hourly
+    columns:
+      - name: hour_ts
+        data_tests: [unique, not_null]

@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: mart_meter_data_quality_daily
+    description: Per meter-day telemetry scorecard (completeness, status warnings, voltage band).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [meter_id, event_date]}
+    columns:
+      - name: dq_status
+        data_tests:
+          - accepted_values: {arguments: {values: [GREEN, AMBER, RED]}}

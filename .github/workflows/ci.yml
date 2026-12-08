@@ -1,0 +1,71 @@
+# Slim CI: on every PR build & test only modified models + their children,
+# in an isolated schema (ci_pr_<number>), deferring unchanged parents to production.
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DBT_PROFILES_DIR: .
+  DBT_TARGET: ci
+  DBT_CI_SCHEMA: ci_pr_${{ github.event.pull_request.number }}
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+  SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+
+jobs:
+  lint:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: sqlfluff lint models --dialect snowflake --templater jinja
+
+  build:
+    if: github.event.action != 'closed'
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: dbt deps
+
+      # production manifest from the last successful deploy (cd.yml uploads it)
+      - name: Download prod manifest
+        id: prod_state
+        uses: dawidd6/action-download-artifact@v6
+        continue-on-error: true
+        with:
+          workflow: cd.yml
+          branch: main
+          name: prod-manifest
+          path: prod-state
+
+      - name: dbt build (slim – modified + downstream)
+        if: steps.prod_state.outcome == 'success'
+        run: dbt build --select state:modified+ --defer --state prod-state --fail-fast
+
+      - name: dbt build (full – no prod state yet)
+        if: steps.prod_state.outcome != 'success'
+        run: dbt build --fail-fast
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt && dbt deps
+      - run: dbt run-operation drop_ci_schemas --args "{prefix: ${DBT_CI_SCHEMA}}"

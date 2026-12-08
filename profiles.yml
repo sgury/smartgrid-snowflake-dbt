@@ -1,0 +1,40 @@
+# No secrets here – everything comes from env vars.
+# Account identifier from your Snowsight URL Snowsight → Account → Account identifier (org-account)
+smartgrid_sf:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'UXXTFZD-RF81313') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      # key-pair auth (password + MFA accounts can't do browser SSO without a SAML IdP)
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '~/.snowflake/keys/smartgrid_rsa_key.p8') }}"
+      role: sg_transformer
+      warehouse: sg_transform_wh
+      database: smartgrid
+      schema: "{{ env_var('DBT_DEV_SCHEMA', 'dbt_shay') }}"
+      threads: 8
+      reuse_connections: true
+      client_session_keep_alive: false
+
+    ci:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'UXXTFZD-RF81313') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'SG_DBT_CI') }}"
+      private_key: "{{ env_var('SNOWFLAKE_PRIVATE_KEY', '') }}"
+      role: sg_transformer
+      warehouse: sg_transform_wh
+      database: smartgrid
+      schema: "{{ env_var('DBT_CI_SCHEMA', 'ci') }}"
+      threads: 8
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'UXXTFZD-RF81313') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'SG_DBT_CI') }}"
+      private_key: "{{ env_var('SNOWFLAKE_PRIVATE_KEY', '') }}"
+      role: sg_transformer
+      warehouse: sg_transform_wh
+      database: smartgrid
+      schema: prod
+      threads: 8

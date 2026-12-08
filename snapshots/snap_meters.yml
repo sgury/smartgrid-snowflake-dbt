@@ -1,0 +1,11 @@
+snapshots:
+  - name: snap_meters
+    description: >
+      SCD2 of meter contracts. The source has no business updated_at,
+      so changes are detected with the `check` strategy on the business attributes.
+    relation: ref('stg_grid__meters')
+    config:
+      unique_key: meter_id
+      strategy: check
+      check_cols: [tariff_plan, has_solar_pv, site_id]
+      hard_deletes: invalidate

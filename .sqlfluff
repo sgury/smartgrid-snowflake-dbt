@@ -1,0 +1,31 @@
+[sqlfluff]
+dialect = snowflake
+templater = jinja
+max_line_length = 120
+# ASOF JOIN / qualify-heavy SQL: keep the rule set pragmatic
+# layout is reviewed by humans; lint guards correctness & consistency
+exclude_rules = LT01, LT02, LT05, LT09, LT14, ST06, AM04, AM08, RF02, RF04
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = macros
+library_path = sqlfluff_libs
+
+[sqlfluff:templater:jinja:context]
+incremental_lookback_hours = 2
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+# aligned "as" aliases are intentional
+[sqlfluff:layout:type:alias_expression]
+spacing_before = align
+align_within = select_clause
+align_scope = bracketed
+
+[sqlfluff:layout:type:comparison_operator]
+spacing_within = touch
+line_position = leading

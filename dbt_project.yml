@@ -1,0 +1,43 @@
+name: smartgrid_sf
+version: "1.0.0"
+config-version: 2
+profile: smartgrid_sf
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  incremental_lookback_hours: 2     # safety margin on the _loaded_at watermark
+  nominal_voltage_v: 230            # Israel: 230 V ±10%
+  voltage_tolerance_pct: 10
+  governance_targets: ["dev", "prod"]   # where tags / row access policies are attached (not CI)
+
+models:
+  smartgrid_sf:
+    +query_tag: dbt_smartgrid
+    +persist_docs: {relation: true, columns: true}   # descriptions → Snowflake comments
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +post-hook: "{{ apply_column_tags() }}"        # meta.pii_level → Snowflake tag → masking
+      +grants:
+        select: ["SG_REPORTER"]
+      core:
+        +schema: core
+      energy:
+        +schema: energy
+      quality:
+        +schema: quality
+
+snapshots:
+  smartgrid_sf:
+    +schema: snapshots

@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: fct_battery_dispatch_baseline
+    description: Rule-based baseline dispatch (k cheapest hours charge, k dearest discharge).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [battery_id, hour_ts]}
+    columns:
+      - name: action
+        data_tests:
+          - accepted_values: {arguments: {values: [CHARGE, DISCHARGE, IDLE]}}
+
+  - name: fct_battery_dispatch_optimal
+    description: >
+      Snowpark Python model – optimal dispatch per battery-day as a linear program (scipy HiGHS)
+      with state-of-charge physics, power limits, round-trip efficiency and degradation cost.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [battery_id, hour_ts]}
+    columns:
+      - name: soc_pct
+        description: State of charge after the hour (fraction of capacity).
+        data_tests:
+          - dbt_utils.accepted_range: {arguments: {min_value: 0.099, max_value: 0.951}}
+      - name: solver_status
+        data_tests:
+          - accepted_values: {arguments: {values: [optimal]}}
+
+  - name: mart_battery_optimization_value
+    description: Optimal vs baseline P&L per battery-day – the value of optimization.
+    columns:
+      - name: uplift_usd
+        description: Optimal minus baseline. Can be negative only where the baseline was infeasible.
+      - name: optimal_usd
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments: {expression: ">= -0.01"}
+
+  - name: mart_site_daily_peak
+    description: Daily 15-min peak net load per site vs substation capacity.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [site_id, event_date]}
+
+unit_tests:
+  - name: test_baseline_charges_cheapest_and_discharges_dearest_hours
+    description: usable 8 MWh / 4 MW → k = 2. Two cheapest hours charge, two dearest discharge.
+    model: fct_battery_dispatch_baseline
+    given:
+      - input: ref('dim_battery')
+        rows:
+          - {battery_id: B1, site_id: S1, usable_mwh: 8.0, max_charge_mw: 4.0, round_trip_efficiency: 0.9, degradation_cost_usd_per_mwh: 5.0}
+      - input: ref('stg_market__prices_hourly')
+        rows:
+          - {hour_ts: "2026-01-01 00:00:00", price_date: "2026-01-01", hour_of_day: 0, price_usd_mwh: 10}
+          - {hour_ts: "2026-01-01 01:00:00", price_date: "2026-01-01", hour_of_day: 1, price_usd_mwh: 50}
+          - {hour_ts: "2026-01-01 02:00:00", price_date: "2026-01-01", hour_of_day: 2, price_usd_mwh: 20}
+          - {hour_ts: "2026-01-01 03:00:00", price_date: "2026-01-01", hour_of_day: 3, price_usd_mwh: 80}
+          - {hour_ts: "2026-01-01 04:00:00", price_date: "2026-01-01", hour_of_day: 4, price_usd_mwh: 90}
+          - {hour_ts: "2026-01-01 05:00:00", price_date: "2026-01-01", hour_of_day: 5, price_usd_mwh: 30}
+    expect:
+      rows:
+        - {hour_of_day: 0, action: CHARGE,    charge_mwh: 4.0, discharge_mwh: 0.0, cashflow_usd: -40.0}
+        - {hour_of_day: 1, action: IDLE,      charge_mwh: 0.0, discharge_mwh: 0.0, cashflow_usd: 0.0}
+        - {hour_of_day: 2, action: CHARGE,    charge_mwh: 4.0, discharge_mwh: 0.0, cashflow_usd: -80.0}
+        - {hour_of_day: 3, action: DISCHARGE, charge_mwh: 0.0, discharge_mwh: 3.6, cashflow_usd: 270.0}
+        - {hour_of_day: 4, action: DISCHARGE, charge_mwh: 0.0, discharge_mwh: 3.6, cashflow_usd: 306.0}
+        - {hour_of_day: 5, action: IDLE,      charge_mwh: 0.0, discharge_mwh: 0.0, cashflow_usd: 0.0}

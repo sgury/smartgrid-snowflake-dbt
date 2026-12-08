@@ -1,0 +1,22 @@
+version: 2
+
+exposures:
+  - name: grid_ops_dashboard
+    label: Grid Operations dashboard (Snowsight / Qlik)
+    type: dashboard
+    maturity: medium
+    description: Live site load, daily peaks vs capacity, telemetry data quality.
+    depends_on:
+      - ref('dt_site_load_live')
+      - ref('mart_site_daily_peak')
+      - ref('mart_meter_data_quality_daily')
+    owner: {name: Shay Gury}
+
+  - name: battery_trading_report
+    label: Battery optimization value report
+    type: analysis
+    maturity: medium
+    description: Optimal vs rule-based battery P&L per battery-day.
+    depends_on:
+      - ref('mart_battery_optimization_value')
+    owner: {name: Shay Gury}

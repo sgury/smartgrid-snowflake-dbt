@@ -5,8 +5,8 @@ name: dbt CD
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 3 * * *"   # daily 05:17 Israel time (UTC+2)
+  # schedule:                 # off during the Snowflake trial to save credits
+  #   - cron: "17 3 * * *"     # daily 05:17 Israel time (UTC+2)
   workflow_dispatch:
 
 permissions:

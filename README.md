@@ -111,7 +111,7 @@ cd dashboard && snow streamlit deploy --replace --role sg_transformer
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `ci.yml` | pull request | sqlfluff lint, then `dbt build --select state:modified+ --defer` against the last prod manifest, in schema `ci_pr_<n>`; drops those schemas when the PR closes |
-| `cd.yml` | push to `main`, daily, manual | `dbt build` to prod, uploads the prod manifest for Slim CI, publishes dbt docs to GitHub Pages |
+| `cd.yml` | push to `main`, manual (daily schedule commented out during the trial) | `dbt build` to prod, uploads the prod manifest for Slim CI, publishes dbt docs to GitHub Pages |
 
 Setup: run `setup/04_ci_service_user.sql` with the public key of a new key pair, then add the repo secrets
 `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` (`SG_DBT_CI`) and `SNOWFLAKE_PRIVATE_KEY` (the PEM), and set Pages → Source to *GitHub Actions*.

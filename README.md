@@ -34,7 +34,7 @@ On top of the usual modeling, the project solves an **optimal battery dispatch l
 | **Correctness tests** | incremental result vs full recompute, Dynamic Table vs batch fact, LP optimum vs feasible baseline |
 | **Unit test** | baseline dispatch rule with exact MWh and cash flow |
 | **Platform as code** | RBAC, separate warehouses per workload, a resource monitor (trial credit guardrail), a key-pair service user for CI |
-| **Dashboard** | `dashboard/` is a Streamlit in Snowflake app on the marts: LP vs rule-of-thumb P&L, an hourly dispatch-vs-price view per battery-day, live load from the Dynamic Table, and a data-quality scorecard. It runs inside Snowflake, so masking and row access still apply. |
+| **Dashboard** | `dashboard/` is a Streamlit in Snowflake app on the marts: LP vs rule-of-thumb P&L, an hourly dispatch-vs-price view per battery-day, live load from the Dynamic Table, and a data-quality scorecard. It runs inside Snowflake with owner's rights, so customer pseudonyms stay masked (the owner role is not `SG_PII_READER`). |
 | **CI/CD** | Slim CI (`state:modified+ --defer`, a schema per PR, cleanup on PR close), CD to prod, and dbt docs on GitHub Pages |
 
 ## Layers

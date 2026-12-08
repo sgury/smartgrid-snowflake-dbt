@@ -1,6 +1,6 @@
 """SmartGrid Ops & Battery Value – Streamlit in Snowflake.
 
-Reads only dbt marts (governed: masking + row access apply to the viewer's role).
+Reads only dbt marts. Runs with owner's rights (SG_TRANSFORMER): PII stays tag-masked; region filter is a UI filter, not the row access policy.
 Deploy:  cd dashboard && snow streamlit deploy --replace
 """
 import altair as alt

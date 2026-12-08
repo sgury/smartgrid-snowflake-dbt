@@ -1,12 +1,18 @@
 # SmartGrid on Snowflake + dbt ⚡❄️
 
+[![dbt CI](https://github.com/sgury/smartgrid-snowflake-dbt/actions/workflows/ci.yml/badge.svg)](https://github.com/sgury/smartgrid-snowflake-dbt/actions/workflows/ci.yml)
+[![dbt CD](https://github.com/sgury/smartgrid-snowflake-dbt/actions/workflows/cd.yml/badge.svg)](https://github.com/sgury/smartgrid-snowflake-dbt/actions/workflows/cd.yml)
+[![dbt docs](https://img.shields.io/badge/dbt%20docs-lineage-FF694B?logo=dbt&logoColor=white)](https://sgury.github.io/smartgrid-snowflake-dbt/)
+![Snowflake](https://img.shields.io/badge/Snowflake-Enterprise-29B5E8?logo=snowflake&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt--core-1.9+-FF694B?logo=dbt&logoColor=white)
+
 An analytics and optimization platform for a fictional electricity grid. It covers smart meters, substations, utility-scale batteries and hourly market prices, all built with **dbt** on **Snowflake**. The data arrives **already tokenized** by a local keyed-HMAC masker, so raw PII never reaches the cloud. Governance inside Snowflake then adds a second layer of protection.
 
 On top of the usual modeling, the project solves an **optimal battery dispatch linear program inside Snowflake**, as a dbt Python model on Snowpark. It then measures how much money optimization earns over a rule-of-thumb schedule.
 
 ![architecture](docs/architecture.png)
 
-> Companion project: [`smartgrid-battery-lakehouse`](../smartgrid-battery-lakehouse) holds the same data on Databricks/Spark, plus the generator and the `localmask_edge` masker that produce the tokenized CSVs in `data/`.
+> Companion project: `smartgrid-battery-lakehouse` holds the same data on Databricks/Spark, plus the generator and the `localmask_edge` masker that produce the tokenized CSVs in `data/`.
 
 ---
 
@@ -28,6 +34,7 @@ On top of the usual modeling, the project solves an **optimal battery dispatch l
 | **Correctness tests** | incremental result vs full recompute, Dynamic Table vs batch fact, LP optimum vs feasible baseline |
 | **Unit test** | baseline dispatch rule with exact MWh and cash flow |
 | **Platform as code** | RBAC, separate warehouses per workload, a resource monitor (trial credit guardrail), a key-pair service user for CI |
+| **Dashboard** | `dashboard/` is a Streamlit in Snowflake app on the marts: LP vs rule-of-thumb P&L, an hourly dispatch-vs-price view per battery-day, live load from the Dynamic Table, and a data-quality scorecard. It runs inside Snowflake, so masking and row access still apply. |
 | **CI/CD** | Slim CI (`state:modified+ --defer`, a schema per PR, cleanup on PR close), CD to prod, and dbt docs on GitHub Pages |
 
 ## Layers
@@ -89,6 +96,25 @@ use secondary roles none;   -- otherwise ACCOUNTADMIN's inherited roles satisfy 
 use role sg_transformer;    select customer_id from smartgrid.dbt_shay_core.dim_meter limit 3;  -- ~[MASKED]~
 use role sg_analyst_north;  select distinct region from smartgrid.dbt_shay_core.fct_site_hourly; -- North_Grid only
 ```
+
+---
+
+### Dashboard (Streamlit in Snowflake)
+
+```bash
+snow sql -f setup/05_dashboard.sql                     # once, as ACCOUNTADMIN
+cd dashboard && snow streamlit deploy --replace --role sg_transformer
+```
+
+### CI/CD (GitHub Actions)
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `ci.yml` | pull request | sqlfluff lint, then `dbt build --select state:modified+ --defer` against the last prod manifest, in schema `ci_pr_<n>`; drops those schemas when the PR closes |
+| `cd.yml` | push to `main`, daily, manual | `dbt build` to prod, uploads the prod manifest for Slim CI, publishes dbt docs to GitHub Pages |
+
+Setup: run `setup/04_ci_service_user.sql` with the public key of a new key pair, then add the repo secrets
+`SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` (`SG_DBT_CI`) and `SNOWFLAKE_PRIVATE_KEY` (the PEM), and set Pages → Source to *GitHub Actions*.
 
 ---
 

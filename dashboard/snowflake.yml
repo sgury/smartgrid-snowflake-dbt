@@ -1,0 +1,14 @@
+definition_version: 2
+entities:
+  smartgrid_dashboard:
+    type: streamlit
+    identifier:
+      name: smartgrid_dashboard
+      database: smartgrid
+      schema: apps
+    title: "SmartGrid – ops & battery value"
+    query_warehouse: sg_bi_wh
+    main_file: streamlit_app.py
+    artifacts:
+      - streamlit_app.py
+      - environment.yml

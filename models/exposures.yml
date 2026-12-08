@@ -2,14 +2,20 @@ version: 2
 
 exposures:
   - name: grid_ops_dashboard
-    label: Grid Operations dashboard (Snowsight / Qlik)
+    label: SmartGrid dashboard (Streamlit in Snowflake)
     type: dashboard
     maturity: medium
-    description: Live site load, daily peaks vs capacity, telemetry data quality.
+    url: https://app.snowflake.com/
+    description: >
+      dashboard/streamlit_app.py – battery optimization value (LP vs rule of thumb),
+      live site load, daily peaks vs capacity, telemetry data quality.
     depends_on:
       - ref('dt_site_load_live')
+      - ref('dim_site')
       - ref('mart_site_daily_peak')
       - ref('mart_meter_data_quality_daily')
+      - ref('mart_battery_optimization_value')
+      - ref('fct_battery_dispatch_optimal')
     owner: {name: Shay Gury}
 
   - name: battery_trading_report
